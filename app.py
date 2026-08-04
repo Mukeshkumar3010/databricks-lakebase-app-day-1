@@ -63,6 +63,28 @@ def ensure_watchlist_table():
     )
 
 
+
+def ensure_news_table():
+    """Create the stock news table in Lakebase if it doesn't exist yet."""
+    lakebase.run_write(
+        """
+        CREATE TABLE IF NOT EXISTS stock_news (
+            id SERIAL PRIMARY KEY,
+            symbol TEXT NOT NULL,
+            title TEXT NOT NULL,
+            description TEXT,
+            article_url TEXT,
+            image_url TEXT,
+            author TEXT,
+            published_at TIMESTAMPTZ,
+            fetched_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+            UNIQUE(symbol, article_url)
+        )
+        """
+    )
+
+
+
 def _current_user_email() -> str:
     """
     Resolve the current user's email so the watchlist can be personalized.
@@ -195,6 +217,151 @@ def add_to_watchlist():
     )
 
     return jsonify({"symbol": symbol, "email": email, "latest_price": price})
+
+
+@app.route("/watchlist/<symbol>", methods=["DELETE"])
+def delete_from_watchlist(symbol):
+    """
+    Remove a symbol from the current user's watchlist.
+    """
+    ensure_watchlist_table()
+    email = _current_user_email()
+    
+    symbol = symbol.strip().upper() if isinstance(symbol, str) else ""
+    
+    if not symbol or not _TICKER_RE.match(symbol):
+        return jsonify({"error": f"Invalid ticker symbol: {symbol!r}"}), 400
+    
+    # Delete the symbol for the current user
+    lakebase.run_write(
+        f"""
+        DELETE FROM {WATCHLIST_TABLE_NAME}
+        WHERE symbol = %s AND email = %s
+        """,
+        (symbol, email),
+    )
+    
+    return jsonify({"symbol": symbol, "status": "deleted"})
+
+
+
+@app.route("/news/<symbol>", methods=["GET"])
+
+
+
+@app.route("/chart/<symbol>", methods=["GET"])
+def get_chart_data(symbol):
+    """
+    Fetch historical price data for charting.
+    Returns OHLCV data for the last 30 days (or custom period via ?days=N).
+    """
+    symbol = symbol.strip().upper() if isinstance(symbol, str) else ""
+    
+    if not symbol or not _TICKER_RE.match(symbol):
+        return jsonify({"error": f"Invalid ticker symbol: {symbol!r}"}), 400
+    
+    days = int(request.args.get("days", 30))
+    if days < 1 or days > 365:
+        return jsonify({"error": "Days must be between 1 and 365"}), 400
+    
+    client = MassiveClient()
+    try:
+        data = client.get_historical_prices(symbol, days=days)
+        results = data.get("results", [])
+        
+        if not results:
+            return jsonify({"symbol": symbol, "data": [], "message": "No price data available"})
+        
+        # Transform the data for the frontend
+        chart_data = []
+        for bar in results:
+            chart_data.append({
+                "date": bar.get("t"),  # timestamp in milliseconds
+                "open": bar.get("o"),
+                "high": bar.get("h"),
+                "low": bar.get("l"),
+                "close": bar.get("c"),
+                "volume": bar.get("v"),
+            })
+        
+        return jsonify({
+            "symbol": symbol,
+            "data": chart_data,
+            "count": len(chart_data)
+        })
+        
+    except requests.HTTPError as e:
+        return jsonify({"error": f"Failed to fetch chart data for {symbol}: {str(e)}"}), 400
+    except Exception as e:
+        logger.exception(f"Error fetching chart data for {symbol}")
+        return jsonify({"error": str(e)}), 500
+
+def get_news_for_symbol(symbol):
+    """
+    Fetch and store recent news for a ticker symbol, then return it.
+    Fetches from Polygon.io and stores in Lakebase for caching.
+    """
+    ensure_news_table()
+    
+    symbol = symbol.strip().upper() if isinstance(symbol, str) else ""
+    
+    if not symbol or not _TICKER_RE.match(symbol):
+        return jsonify({"error": f"Invalid ticker symbol: {symbol!r}"}), 400
+    
+    client = MassiveClient()
+    try:
+        # Fetch news from Polygon.io
+        data = client.get_news(symbol, limit=10)
+        results = data.get("results", [])
+        
+        if not results:
+            return jsonify({"symbol": symbol, "news": [], "message": "No news found"})
+        
+        # Store news in Lakebase
+        stored_count = 0
+        for article in results:
+            try:
+                lakebase.run_write(
+                    """
+                    INSERT INTO stock_news (symbol, title, description, article_url, 
+                                           image_url, author, published_at, fetched_at)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, now())
+                    ON CONFLICT (symbol, article_url) DO UPDATE
+                        SET title = EXCLUDED.title,
+                            description = EXCLUDED.description,
+                            image_url = EXCLUDED.image_url,
+                            author = EXCLUDED.author,
+                            fetched_at = EXCLUDED.fetched_at
+                    """,
+                    (
+                        symbol,
+                        article.get("title", ""),
+                        article.get("description", ""),
+                        article.get("article_url", ""),
+                        article.get("image_url", ""),
+                        article.get("author", ""),
+                        article.get("published_utc"),
+                    ),
+                )
+                stored_count += 1
+            except Exception as e:
+                logger.warning(f"Failed to store news article: {e}")
+                continue
+        
+        # Return the news data
+        return jsonify({
+            "symbol": symbol,
+            "news": results,
+            "stored": stored_count
+        })
+        
+    except requests.HTTPError as e:
+        return jsonify({"error": f"Failed to fetch news for {symbol}: {str(e)}"}), 400
+    except Exception as e:
+        logger.exception(f"Error fetching news for {symbol}")
+        return jsonify({"error": str(e)}), 500
+
+
 
 
 def _extract_latest_price(data: dict) -> float | None:

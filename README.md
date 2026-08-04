@@ -119,6 +119,8 @@ All of this is done through the Databricks workspace UI:
 - `POST /sync?batch_size=500` with optional JSON body `{"path": "/records"}` - pull from Massive API and upsert into Lakebase
 - `GET /watchlist` - get the current user's watchlist symbols with last known price
 - `POST /watchlist` - add/update a symbol on the current user's watchlist
+- `GET /news/<symbol>` - fetch and cache recent news articles for a ticker symbol
+- `GET /chart/<symbol>?days=30` - fetch historical price data for charting (OHLCV data)
 
 ## Enabling Change Data Feed (CDF) for Postgres tables
 

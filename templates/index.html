@@ -2,76 +2,1001 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Massive Stock Watchlist</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stock Watchlist - Massive + Lakebase</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
   <style>
-    body { font-family: -apple-system, Arial, sans-serif; max-width: 560px; margin: 60px auto; color: #222; }
-    h1 { font-size: 20px; }
-    label { display: block; margin-top: 16px; font-weight: 600; }
-    input[type="text"] { width: 100%; padding: 8px; margin-top: 6px; box-sizing: border-box; }
-    button { margin-top: 16px; padding: 8px 16px; cursor: pointer; }
-    #result { margin-top: 20px; white-space: pre-wrap; background: #f6f6f6; padding: 12px; border-radius: 6px; min-height: 20px; }
-    .hint { color: #777; font-size: 13px; margin-top: 4px; }
-    table { width: 100%; margin-top: 24px; border-collapse: collapse; }
-    th, td { text-align: left; padding: 8px; border-bottom: 1px solid #ddd; }
-    th { font-size: 13px; color: #555; text-transform: uppercase; }
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+      color: #333;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .header {
+      text-align: center;
+      color: white;
+      margin-bottom: 40px;
+      padding: 20px;
+    }
+
+    .header h1 {
+      font-size: 2.5rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+    }
+
+    .header p {
+      font-size: 1.1rem;
+      opacity: 0.95;
+    }
+
+    .card {
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+      padding: 32px;
+      margin-bottom: 30px;
+      animation: fadeIn 0.5s ease-in;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .form-section h2 {
+      font-size: 1.5rem;
+      margin-bottom: 8px;
+      color: #2d3748;
+    }
+
+    .hint {
+      color: #718096;
+      font-size: 0.9rem;
+      margin-bottom: 24px;
+      line-height: 1.5;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 600;
+      color: #4a5568;
+      font-size: 0.95rem;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 14px 16px;
+      border: 2px solid #e2e8f0;
+      border-radius: 10px;
+      font-size: 1rem;
+      transition: all 0.3s ease;
+      font-family: inherit;
+    }
+
+    input[type="text"]:focus {
+      outline: none;
+      border-color: #667eea;
+      box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+
+    .btn {
+      display: inline-block;
+      padding: 14px 32px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+    }
+
+    .btn-small {
+      padding: 6px 12px;
+      font-size: 0.85rem;
+      margin-right: 6px;
+    }
+
+    .btn-chart {
+      background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+      box-shadow: 0 2px 8px rgba(72, 187, 120, 0.3);
+    }
+
+    .btn-chart:hover {
+      box-shadow: 0 4px 12px rgba(72, 187, 120, 0.5);
+    }
+
+    .btn-news {
+      background: linear-gradient(135deg, #4299e1 0%, #3182ce 100%);
+      box-shadow: 0 2px 8px rgba(66, 153, 225, 0.3);
+    }
+
+    .btn-news:hover {
+      box-shadow: 0 4px 12px rgba(66, 153, 225, 0.5);
+    }
+
+    .btn-delete {
+      background: linear-gradient(135deg, #f56565 0%, #c53030 100%);
+      box-shadow: 0 2px 8px rgba(245, 101, 101, 0.3);
+    }
+
+    .btn-delete:hover {
+      box-shadow: 0 4px 12px rgba(245, 101, 101, 0.5);
+    }
+
+    #result {
+      margin-top: 20px;
+      padding: 16px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      display: none;
+      animation: slideIn 0.3s ease;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(-10px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    #result.success {
+      background: #c6f6d5;
+      color: #22543d;
+      border-left: 4px solid #38a169;
+      display: block;
+    }
+
+    #result.error {
+      background: #fed7d7;
+      color: #742a2a;
+      border-left: 4px solid #e53e3e;
+      display: block;
+    }
+
+    #result.info {
+      background: #bee3f8;
+      color: #2c5282;
+      border-left: 4px solid #3182ce;
+      display: block;
+    }
+
+    .watchlist-section h2 {
+      font-size: 1.5rem;
+      margin-bottom: 20px;
+      color: #2d3748;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .watchlist-section h2::before {
+      content: "📊";
+      font-size: 1.8rem;
+    }
+
+    .table-container {
+      overflow-x: auto;
+      border-radius: 10px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+    }
+
+    thead {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+    }
+
+    th {
+      padding: 16px 12px;
+      text-align: left;
+      font-weight: 600;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    td {
+      padding: 16px 12px;
+      border-bottom: 1px solid #e2e8f0;
+      font-size: 0.95rem;
+    }
+
+    tbody tr {
+      transition: background-color 0.2s ease;
+    }
+
+    tbody tr:hover {
+      background: #f7fafc;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .symbol-cell {
+      font-weight: 700;
+      color: #667eea;
+      font-size: 1.05rem;
+    }
+
+    .price-cell {
+      font-weight: 600;
+      color: #38a169;
+    }
+
+    .email-cell {
+      color: #718096;
+      font-size: 0.9rem;
+    }
+
+    .date-cell {
+      color: #a0aec0;
+      font-size: 0.85rem;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: #a0aec0;
+    }
+
+    .empty-state-icon {
+      font-size: 4rem;
+      margin-bottom: 16px;
+    }
+
+    .empty-state-text {
+      font-size: 1.1rem;
+      margin-bottom: 8px;
+      color: #4a5568;
+    }
+
+    .empty-state-hint {
+      font-size: 0.9rem;
+      color: #a0aec0;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 40px;
+      color: #a0aec0;
+    }
+
+    .spinner {
+      border: 3px solid #f3f3f3;
+      border-top: 3px solid #667eea;
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      animation: spin 1s linear infinite;
+      margin: 0 auto 16px;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    /* Modal styles */
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 1000;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.6);
+      animation: fadeIn 0.3s ease;
+    }
+
+    .modal.active {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-content {
+      background: white;
+      border-radius: 16px;
+      max-width: 900px;
+      width: 90%;
+      max-height: 85vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+      animation: slideUp 0.3s ease;
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(50px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .modal-header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 24px 32px;
+      border-radius: 16px 16px 0 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-header h3 {
+      font-size: 1.5rem;
+      margin: 0;
+    }
+
+    .modal-close {
+      background: rgba(255, 255, 255, 0.2);
+      border: none;
+      color: white;
+      font-size: 1.5rem;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .modal-close:hover {
+      background: rgba(255, 255, 255, 0.3);
+    }
+
+    .modal-body {
+      padding: 32px;
+    }
+
+    /* Chart specific styles */
+    .chart-container {
+      position: relative;
+      height: 400px;
+      margin-top: 20px;
+    }
+
+    .chart-info {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .chart-stat {
+      background: #f7fafc;
+      padding: 16px;
+      border-radius: 10px;
+      text-align: center;
+    }
+
+    .chart-stat-label {
+      font-size: 0.85rem;
+      color: #718096;
+      margin-bottom: 4px;
+    }
+
+    .chart-stat-value {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: #2d3748;
+    }
+
+    .chart-stat-value.positive {
+      color: #38a169;
+    }
+
+    .chart-stat-value.negative {
+      color: #e53e3e;
+    }
+
+    /* News specific styles */
+    .news-item {
+      padding: 20px;
+      border-bottom: 1px solid #e2e8f0;
+      transition: background 0.2s ease;
+    }
+
+    .news-item:hover {
+      background: #f7fafc;
+    }
+
+    .news-item:last-child {
+      border-bottom: none;
+    }
+
+    .news-header {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 12px;
+    }
+
+    .news-image {
+      width: 120px;
+      height: 80px;
+      object-fit: cover;
+      border-radius: 8px;
+      flex-shrink: 0;
+    }
+
+    .news-content {
+      flex: 1;
+    }
+
+    .news-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: #2d3748;
+      margin-bottom: 8px;
+      line-height: 1.4;
+    }
+
+    .news-title a {
+      color: #667eea;
+      text-decoration: none;
+      transition: color 0.2s ease;
+    }
+
+    .news-title a:hover {
+      color: #764ba2;
+      text-decoration: underline;
+    }
+
+    .news-meta {
+      font-size: 0.85rem;
+      color: #a0aec0;
+      margin-bottom: 8px;
+    }
+
+    .news-description {
+      font-size: 0.95rem;
+      color: #4a5568;
+      line-height: 1.5;
+    }
+
+    .news-loading, .chart-loading {
+      text-align: center;
+      padding: 40px;
+    }
+
+    .news-empty, .chart-empty {
+      text-align: center;
+      padding: 60px 20px;
+      color: #a0aec0;
+    }
+
+    @media (max-width: 768px) {
+      .header h1 {
+        font-size: 2rem;
+      }
+
+      .card {
+        padding: 24px;
+      }
+
+      th, td {
+        padding: 12px 8px;
+        font-size: 0.85rem;
+      }
+
+      .modal-content {
+        width: 95%;
+        max-height: 90vh;
+      }
+
+      .modal-header, .modal-body {
+        padding: 20px;
+      }
+
+      .news-header {
+        flex-direction: column;
+      }
+
+      .news-image {
+        width: 100%;
+        height: 150px;
+      }
+
+      .chart-container {
+        height: 300px;
+      }
+    }
   </style>
 </head>
 <body>
-  <h1>Stock Watchlist</h1>
-  <p class="hint">Enter a single ticker symbol. This sends exactly ONE call to the Massive API to fetch the latest price, then adds it to your watchlist.</p>
+  <div class="container">
+    <div class="header">
+      <h1>📈 Stock Watchlist</h1>
+      <p>Powered by Polygon.io + Databricks Lakebase</p>
+    </div>
 
-  <form id="stock-form">
-    <label for="symbol">Ticker symbol</label>
-    <input type="text" id="symbol" name="symbol" placeholder="AAPL" required>
-    <button type="submit">Add to watchlist</button>
-  </form>
+    <div class="card form-section">
+      <h2>Add Stock to Watchlist</h2>
+      <p class="hint">Enter a ticker symbol to fetch the latest price and add it to your personal watchlist. One API call per symbol.</p>
 
-  <div id="result"></div>
+      <form id="stock-form">
+        <div class="form-group">
+          <label for="symbol">Ticker Symbol</label>
+          <input type="text" id="symbol" name="symbol" placeholder="e.g., AAPL, TSLA, MSFT" required autocomplete="off">
+        </div>
+        <button type="submit" class="btn">Add to Watchlist</button>
+      </form>
 
-  <table id="watchlist-table">
-    <thead>
-      <tr>
-        <th>Symbol</th>
-        <th>Email</th>
-        <th>Latest price</th>
-        <th>Updated</th>
-      </tr>
-    </thead>
-    <tbody id="watchlist-body"></tbody>
-  </table>
+      <div id="result"></div>
+    </div>
+
+    <div class="card watchlist-section">
+      <h2>Your Watchlist</h2>
+      <div id="watchlist-container">
+        <div class="loading">
+          <div class="spinner"></div>
+          <p>Loading your watchlist...</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chart Modal -->
+  <div id="chart-modal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="chart-modal-title">Loading Chart...</h3>
+        <button class="modal-close" onclick="closeChartModal()">&times;</button>
+      </div>
+      <div class="modal-body" id="chart-modal-body">
+        <div class="chart-loading">
+          <div class="spinner"></div>
+          <p>Loading price history...</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- News Modal -->
+  <div id="news-modal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="news-modal-title">Loading News...</h3>
+        <button class="modal-close" onclick="closeNewsModal()">&times;</button>
+      </div>
+      <div class="modal-body" id="news-modal-body">
+        <div class="news-loading">
+          <div class="spinner"></div>
+          <p>Fetching latest news...</p>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <script>
     const form = document.getElementById("stock-form");
     const resultEl = document.getElementById("result");
-    const watchlistBody = document.getElementById("watchlist-body");
+    const watchlistContainer = document.getElementById("watchlist-container");
+    const newsModal = document.getElementById("news-modal");
+    const newsModalTitle = document.getElementById("news-modal-title");
+    const newsModalBody = document.getElementById("news-modal-body");
+    const chartModal = document.getElementById("chart-modal");
+    const chartModalTitle = document.getElementById("chart-modal-title");
+    const chartModalBody = document.getElementById("chart-modal-body");
+    
+    let currentChart = null;
+
+    function showMessage(message, type = "info") {
+      resultEl.textContent = message;
+      resultEl.className = type;
+      setTimeout(() => {
+        resultEl.style.display = "none";
+        resultEl.className = "";
+      }, 5000);
+    }
+
+    function closeNewsModal() {
+      newsModal.classList.remove("active");
+    }
+
+    function closeChartModal() {
+      chartModal.classList.remove("active");
+      if (currentChart) {
+        currentChart.destroy();
+        currentChart = null;
+      }
+    }
+
+    // Close modals when clicking outside
+    newsModal.addEventListener("click", (e) => {
+      if (e.target === newsModal) closeNewsModal();
+    });
+
+    chartModal.addEventListener("click", (e) => {
+      if (e.target === chartModal) closeChartModal();
+    });
+
+    async function showChart(symbol) {
+      chartModal.classList.add("active");
+      chartModalTitle.textContent = `${symbol} Price Chart`;
+      chartModalBody.innerHTML = `
+        <div class="chart-loading">
+          <div class="spinner"></div>
+          <p>Loading 30-day price history for ${symbol}...</p>
+        </div>
+      `;
+
+      try {
+        const resp = await fetch(`/chart/${symbol}?days=30`);
+        const result = await resp.json();
+
+        if (!resp.ok) {
+          chartModalBody.innerHTML = `
+            <div class="chart-empty">
+              <div class="empty-state-icon">⚠️</div>
+              <div class="empty-state-text">Error Loading Chart</div>
+              <div class="empty-state-hint">${result.error || resp.statusText}</div>
+            </div>
+          `;
+          return;
+        }
+
+        const data = result.data || [];
+        
+        if (data.length === 0) {
+          chartModalBody.innerHTML = `
+            <div class="chart-empty">
+              <div class="empty-state-icon">📉</div>
+              <div class="empty-state-text">No Price Data Available</div>
+              <div class="empty-state-hint">No historical data found for ${symbol}</div>
+            </div>
+          `;
+          return;
+        }
+
+        // Calculate stats
+        const prices = data.map(d => d.close);
+        const firstPrice = prices[0];
+        const lastPrice = prices[prices.length - 1];
+        const priceChange = lastPrice - firstPrice;
+        const priceChangePercent = ((priceChange / firstPrice) * 100).toFixed(2);
+        const high = Math.max(...prices);
+        const low = Math.min(...prices);
+
+        // Render chart
+        chartModalBody.innerHTML = `
+          <div class="chart-info">
+            <div class="chart-stat">
+              <div class="chart-stat-label">Current Price</div>
+              <div class="chart-stat-value">$${lastPrice.toFixed(2)}</div>
+            </div>
+            <div class="chart-stat">
+              <div class="chart-stat-label">30-Day Change</div>
+              <div class="chart-stat-value ${priceChange >= 0 ? 'positive' : 'negative'}">
+                ${priceChange >= 0 ? '+' : ''}$${priceChange.toFixed(2)} (${priceChangePercent}%)
+              </div>
+            </div>
+            <div class="chart-stat">
+              <div class="chart-stat-label">30-Day High</div>
+              <div class="chart-stat-value">$${high.toFixed(2)}</div>
+            </div>
+            <div class="chart-stat">
+              <div class="chart-stat-label">30-Day Low</div>
+              <div class="chart-stat-value">$${low.toFixed(2)}</div>
+            </div>
+          </div>
+          <div class="chart-container">
+            <canvas id="price-chart"></canvas>
+          </div>
+        `;
+
+        // Create Chart.js chart
+        const ctx = document.getElementById('price-chart').getContext('2d');
+        const labels = data.map(d => new Date(d.date).toLocaleDateString());
+        const chartData = data.map(d => d.close);
+
+        currentChart = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels: labels,
+            datasets: [{
+              label: `${symbol} Closing Price`,
+              data: chartData,
+              borderColor: priceChange >= 0 ? 'rgb(56, 161, 105)' : 'rgb(229, 62, 62)',
+              backgroundColor: priceChange >= 0 ? 'rgba(56, 161, 105, 0.1)' : 'rgba(229, 62, 62, 0.1)',
+              borderWidth: 3,
+              fill: true,
+              tension: 0.4,
+              pointRadius: 3,
+              pointHoverRadius: 6,
+              pointBackgroundColor: priceChange >= 0 ? 'rgb(56, 161, 105)' : 'rgb(229, 62, 62)',
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                display: false
+              },
+              tooltip: {
+                mode: 'index',
+                intersect: false,
+                backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                padding: 12,
+                titleFont: {
+                  size: 14,
+                  weight: 'bold'
+                },
+                bodyFont: {
+                  size: 13
+                },
+                callbacks: {
+                  label: function(context) {
+                    return '$' + context.parsed.y.toFixed(2);
+                  }
+                }
+              }
+            },
+            scales: {
+              y: {
+                beginAtZero: false,
+                ticks: {
+                  callback: function(value) {
+                    return '$' + value.toFixed(2);
+                  }
+                },
+                grid: {
+                  color: 'rgba(0, 0, 0, 0.05)'
+                }
+              },
+              x: {
+                grid: {
+                  display: false
+                },
+                ticks: {
+                  maxRotation: 45,
+                  minRotation: 45
+                }
+              }
+            },
+            interaction: {
+              mode: 'nearest',
+              axis: 'x',
+              intersect: false
+            }
+          }
+        });
+
+      } catch (err) {
+        chartModalBody.innerHTML = `
+          <div class="chart-empty">
+            <div class="empty-state-icon">⚠️</div>
+            <div class="empty-state-text">Failed to Load Chart</div>
+            <div class="empty-state-hint">${err}</div>
+          </div>
+        `;
+      }
+    }
+
+    async function fetchNews(symbol) {
+      newsModal.classList.add("active");
+      newsModalTitle.textContent = `News for ${symbol}`;
+      newsModalBody.innerHTML = `
+        <div class="news-loading">
+          <div class="spinner"></div>
+          <p>Fetching latest news for ${symbol}...</p>
+        </div>
+      `;
+
+      try {
+        const resp = await fetch(`/news/${symbol}`);
+        const data = await resp.json();
+
+        if (!resp.ok) {
+          newsModalBody.innerHTML = `
+            <div class="news-empty">
+              <div class="empty-state-icon">⚠️</div>
+              <div class="empty-state-text">Error Loading News</div>
+              <div class="empty-state-hint">${data.error || resp.statusText}</div>
+            </div>
+          `;
+          return;
+        }
+
+        const news = data.news || [];
+        
+        if (news.length === 0) {
+          newsModalBody.innerHTML = `
+            <div class="news-empty">
+              <div class="empty-state-icon">📰</div>
+              <div class="empty-state-text">No News Found</div>
+              <div class="empty-state-hint">No recent news articles available for ${symbol}</div>
+            </div>
+          `;
+          return;
+        }
+
+        const newsHTML = news.map(article => {
+          const imageHTML = article.image_url 
+            ? `<img src="${article.image_url}" alt="${article.title}" class="news-image" onerror="this.style.display='none'">`
+            : '';
+          
+          const publishedDate = article.published_utc 
+            ? new Date(article.published_utc).toLocaleDateString()
+            : 'Unknown date';
+          
+          const author = article.author || 'Unknown';
+          
+          return `
+            <div class="news-item">
+              <div class="news-header">
+                ${imageHTML}
+                <div class="news-content">
+                  <div class="news-title">
+                    <a href="${article.article_url}" target="_blank" rel="noopener noreferrer">
+                      ${article.title}
+                    </a>
+                  </div>
+                  <div class="news-meta">
+                    ${author} • ${publishedDate}
+                  </div>
+                  ${article.description ? `<div class="news-description">${article.description}</div>` : ''}
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        newsModalBody.innerHTML = newsHTML;
+      } catch (err) {
+        newsModalBody.innerHTML = `
+          <div class="news-empty">
+            <div class="empty-state-icon">⚠️</div>
+            <div class="empty-state-text">Failed to Load News</div>
+            <div class="empty-state-hint">${err}</div>
+          </div>
+        `;
+      }
+    }
+
+    async function deleteFromWatchlist(symbol) {
+      if (!confirm(`Are you sure you want to remove ${symbol} from your watchlist?`)) {
+        return;
+      }
+
+      try {
+        const resp = await fetch(`/watchlist/${symbol}`, {
+          method: "DELETE",
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          showMessage("Error removing symbol: " + (data.error || resp.statusText), "error");
+          return;
+        }
+        showMessage(`Successfully removed ${symbol} from watchlist`, "success");
+        loadWatchlist();
+      } catch (err) {
+        showMessage("Failed to remove symbol: " + err, "error");
+      }
+    }
 
     async function loadWatchlist() {
       try {
         const resp = await fetch("/watchlist");
         const data = await resp.json();
+        
         if (!resp.ok) {
-          resultEl.textContent = "Error loading watchlist: " + (data.error || resp.statusText);
+          watchlistContainer.innerHTML = `
+            <div class="empty-state">
+              <div class="empty-state-icon">⚠️</div>
+              <div class="empty-state-text">Error loading watchlist</div>
+              <div class="empty-state-hint">${data.error || resp.statusText}</div>
+            </div>
+          `;
           return;
         }
-        watchlistBody.innerHTML = "";
-        data.forEach((row) => {
-          const tr = document.createElement("tr");
-          const price = row.latest_price !== null && row.latest_price !== undefined
-            ? Number(row.latest_price).toFixed(2)
-            : "-";
-          const updated = row.updated_at ? new Date(row.updated_at).toLocaleString() : "-";
-          tr.innerHTML = `<td>${row.symbol}</td><td>${row.email || "-"}</td><td>${price}</td><td>${updated}</td>`;
-          watchlistBody.appendChild(tr);
-        });
+
+        if (data.length === 0) {
+          watchlistContainer.innerHTML = `
+            <div class="empty-state">
+              <div class="empty-state-icon">📝</div>
+              <div class="empty-state-text">Your watchlist is empty</div>
+              <div class="empty-state-hint">Add your first stock symbol above to get started</div>
+            </div>
+          `;
+          return;
+        }
+
+        const tableHTML = `
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>Symbol</th>
+                  <th>Email</th>
+                  <th>Latest Price</th>
+                  <th>Updated</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${data.map(row => {
+                  const price = row.latest_price !== null && row.latest_price !== undefined
+                    ? `$${Number(row.latest_price).toFixed(2)}`
+                    : "-";
+                  const updated = row.updated_at 
+                    ? new Date(row.updated_at).toLocaleString()
+                    : "-";
+                  return `
+                    <tr>
+                      <td class="symbol-cell">${row.symbol}</td>
+                      <td class="email-cell">${row.email || "-"}</td>
+                      <td class="price-cell">${price}</td>
+                      <td class="date-cell">${updated}</td>
+                      <td>
+                        <button class="btn btn-small btn-chart" onclick="showChart('${row.symbol}')">
+                          Chart
+                        </button>
+                        <button class="btn btn-small btn-news" onclick="fetchNews('${row.symbol}')">
+                          News
+                        </button>
+                        <button class="btn btn-small btn-delete" onclick="deleteFromWatchlist('${row.symbol}')">
+                          Delete
+                        </button>
+                      </td>
+                    </tr>
+                  `;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+        
+        watchlistContainer.innerHTML = tableHTML;
       } catch (err) {
-        resultEl.textContent = "Failed to load watchlist: " + err;
+        watchlistContainer.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-state-icon">⚠️</div>
+            <div class="empty-state-text">Failed to load watchlist</div>
+            <div class="empty-state-hint">${err}</div>
+          </div>
+        `;
       }
     }
 
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const symbol = document.getElementById("symbol").value;
-      resultEl.textContent = "Adding to watchlist...";
+      const symbol = document.getElementById("symbol").value.trim().toUpperCase();
+      showMessage("Adding to watchlist...", "info");
 
       try {
         const resp = await fetch("/watchlist", {
@@ -80,18 +1005,28 @@
           body: JSON.stringify({ symbol }),
         });
         const data = await resp.json();
+        
         if (!resp.ok) {
-          resultEl.textContent = "Error: " + (data.error || resp.statusText);
+          showMessage("Error: " + (data.error || resp.statusText), "error");
           return;
         }
-        resultEl.textContent = "Added " + data.symbol + " at price " + data.latest_price;
+        
+        showMessage(`✓ Added ${data.symbol} at $${data.latest_price}`, "success");
         document.getElementById("symbol").value = "";
         loadWatchlist();
       } catch (err) {
-        resultEl.textContent = "Request failed: " + err;
+        showMessage("Request failed: " + err, "error");
       }
     });
 
+    // Make functions available globally
+    window.deleteFromWatchlist = deleteFromWatchlist;
+    window.fetchNews = fetchNews;
+    window.showChart = showChart;
+    window.closeNewsModal = closeNewsModal;
+    window.closeChartModal = closeChartModal;
+
+    // Load watchlist on page load
     loadWatchlist();
   </script>
 </body>

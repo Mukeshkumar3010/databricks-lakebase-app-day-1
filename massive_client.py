@@ -85,3 +85,33 @@ class MassiveClient:
         """
         data = self.get(f"/v2/aggs/ticker/{symbol}/prev")
         return data
+
+    def get_news(self, symbol: str, limit: int = 10) -> dict:
+        """
+        Fetch recent news articles for a ticker symbol from Polygon.io.
+        Returns up to 'limit' news items, ordered by publish date (newest first).
+        """
+        return self.get("/v2/reference/news", params={
+            "ticker": symbol,
+            "limit": limit,
+            "order": "desc"
+        })
+
+
+    def get_historical_prices(self, symbol: str, days: int = 30) -> dict:
+        """
+        Fetch historical daily prices for charting.
+        Returns OHLCV (Open, High, Low, Close, Volume) data for the last N days.
+        """
+        from datetime import datetime, timedelta
+        
+        # Calculate date range
+        to_date = datetime.now().strftime('%Y-%m-%d')
+        from_date = (datetime.now() - timedelta(days=days)).strftime('%Y-%m-%d')
+        
+        # Polygon.io aggregates endpoint: day bars
+        return self.get(
+            f"/v2/aggs/ticker/{symbol}/range/1/day/{from_date}/{to_date}",
+            params={"adjusted": "true", "sort": "asc"}
+        )
+
